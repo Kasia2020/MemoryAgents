@@ -24,10 +24,10 @@ class LLMClient:
 
     @retry(
         retry=retry_if_exception(_is_rate_limit),
-        wait=wait_exponential(multiplier=1, min=10, max=60),
-        stop=stop_after_attempt(5),
+        wait=wait_exponential(multiplier=2, min=15, max=120),
+        stop=stop_after_attempt(10),
         before_sleep=lambda rs: logger.warning(
-            "Rate limited, retrying in {:.0f}s (attempt {}/5)...",
+            "Rate limited, retrying in {:.0f}s (attempt {}/10)...",
             rs.next_action.sleep,
             rs.attempt_number,
         ),

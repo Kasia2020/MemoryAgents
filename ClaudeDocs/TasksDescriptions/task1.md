@@ -24,7 +24,7 @@ MemoryAgents/
 │   └── memory_agents/
 │       ├── __init__.py
 │       ├── config.py           # pydantic-settings: GOOGLE_API_KEY, log level, etc.
-│       ├── llm_client.py       # thin wrapper over google-genai
+│       ├── llm_client.py       # thin wrapper over Gemini REST API (requests)
 │       ├── prompt_manager.py   # system/retrieval/extraction prompts (centralised)
 │       ├── agent.py            # Agent: ties LLMClient + MemoryStore into a turn
 │       └── memory/
@@ -47,7 +47,7 @@ MemoryAgents/
 `uv` project, Python 3.11+. Dependencies:
 
 ```
-google-genai        # Gemini SDK
+requests            # HTTP calls to Gemini REST API
 pydantic-settings   # typed config from .env
 loguru              # logging
 tenacity            # exponential backoff (needed week 4, install now)
@@ -111,15 +111,16 @@ class NoMemoryStore(MemoryInterface):
 
 pydantic-settings `Settings` reading from `.env`:
 - `google_api_key: str`
-- `gemini_model: str = "gemini-2.5-pro"`
+- `gemini_model: str = "gemini-2.5-flash"`
 - `embedding_model: str = "text-embedding-004"`
 - `log_level: str = "INFO"`
 
 ### `src/memory_agents/llm_client.py`
 
-Thin wrapper over `google.genai`:
-- `__init__(self, settings: Settings)` — initialises the client once
+Thin wrapper over Gemini REST API (`requests`):
+- `__init__(self, settings: Settings)` — stores api_key and model name
 - `generate(self, system: str, turns: list[dict]) -> str` — returns text response
+- Exponential backoff on HTTP 429 via `tenacity`
 - Logs token usage via loguru on each call
 
 ### `src/memory_agents/prompt_manager.py`
@@ -190,6 +191,6 @@ def test_agent_smoke_no_memory():
 
 ## Verification
 
-- `uv run pytest tests/test_no_memory.py` — all 5 pass, no live API needed
-- `uv run pytest --slow` — smoke test passes (requires `GOOGLE_API_KEY` in `.env`)
-- Manual check: `uv run python -c "from memory_agents.memory.no_memory import NoMemoryStore; print('ok')"` succeeds
+- `pytest tests/test_no_memory.py` — all 5 pass, no live API needed
+- `pytest --slow` — smoke test passes (requires `GOOGLE_API_KEY` in `.env`)
+- Manual check: `.venv/bin/python -c "from memory_agents.memory.no_memory import NoMemoryStore; print('ok')"` succeeds
