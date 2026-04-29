@@ -9,6 +9,7 @@ dependencies = [
     "tenacity",
     "python-dotenv",
     "chromadb",
+    "graphiti-core[google-genai]",
 ]
 
 [project.optional-dependencies]
